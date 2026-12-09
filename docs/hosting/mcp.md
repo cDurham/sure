@@ -165,7 +165,7 @@ At the time of writing, `tools/list` includes:
 | `create_rule` / `update_rule` | Save a rule definition. Rules are always saved inactive, and changing an active rule's conditions or actions deactivates it. AI-backed actions are not available |
 | `apply_rule` | Activate a rule and apply it. Requires the `preview_token` from `preview_rule`, `create_rule` or `update_rule` (never `get_rules`; it expires after 30 minutes) and refuses if the rule or its matches have changed; keeps hand-set values unless `override_locked: true` |
 | `import_bank_statement` | Import bank statement data. Idempotent per `pdf_import_id`: a repeated call returns the existing import with `already_imported: true` instead of extracting again, and returns an error if that import belongs to a different account |
-| `search_family_files` | Search documents uploaded through the import flow. Note this is the vector-store document index, not the Statement Vault — statements archived via `upload_account_statement` are not searchable through it |
+| `search_family_files` | Search inside uploaded documents, Statement Vault statements included, once document search is set up. Without it, vault statements are matched by filename and institution only |
 
 When their AI feature is available, both AI-backed tools run in a worker. If no
 worker polls that queue, or too many calls are already waiting, they answer
@@ -184,7 +184,8 @@ permissions enforced in the web UI.
 |------|-------------|
 | `upload_account_statement` | Store a statement document (PDF/CSV/XLSX) in the Statement Vault; deduplicates by SHA-256 |
 | `list_account_statements` | List vault documents with their SHA-256, period, linked account and review status |
-| `get_account_statement` | One statement's details and its reconciliation checks against the ledger — present only once someone has entered the statement's opening/closing balances in the web UI, since nothing extracts them from the document. Does not return the file: stored documents are served only to a signed-in browser session |
+| `get_account_statement` | One statement's details and its reconciliation checks against the ledger — present once its opening/closing balances are on record, read from a PDF's text or entered in the web UI. Does not return the file: stored documents are served only to a signed-in browser session |
+| `get_document_text` | One statement's text, page by page. A scan with no text layer reports `extractable: false` |
 | `get_statement_coverage` | Month-by-month statement coverage for an account: `covered`, `missing`, `mismatched`, `ambiguous`, `duplicate`, `not_expected`, each with a reconciliation status |
 | `record_valuation` | Record an account's value on a date, with a required source citation |
 | `get_valuations` | List recorded valuations newest first, including the citation stored in each entry's notes; the read pair for `record_valuation` |

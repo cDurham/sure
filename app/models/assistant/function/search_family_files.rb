@@ -218,7 +218,14 @@ class Assistant::Function::SearchFamilyFiles < Assistant::Function
         "user which one to read"
       end
 
-      "#{base} #{listing}, by metadata only. " \
-      "Call get_document_text with an account_statement_id to read one of them."
+      "#{base} #{listing}, by metadata only. #{reading_hint}"
+    end
+
+    def reading_hint
+      if Assistant.function_classes(user).include?(Assistant::Function::GetDocumentText)
+        "Call get_document_text with an account_statement_id to read one of them."
+      else
+        "Their contents can't be read with the tools available here: ask the user for the figures rather than guessing."
+      end
     end
 end

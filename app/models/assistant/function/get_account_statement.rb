@@ -10,47 +10,14 @@ class Assistant::Function::GetAccountStatement < Assistant::Function
 
     def description
       <<~INSTRUCTIONS
-        Fetch one Statement Vault document by ID: its identity (SHA-256, filename,
-        period), any balances recorded for it, and reconciliation checks against
-        the ledger.
+        Fetch one Statement Vault document by id: its identity, period, linked
+        account, balances and reconciliation checks against the ledger. It returns
+        no file bytes or link; read the text with `get_document_text`.
 
-        IMPORTANT — reconciliation is usually empty, and its absence means nothing.
-        The checks only exist once a human has typed the statement's opening and
-        closing balances into the Statement Vault UI. Nothing extracts them from
-        the document, so a statement you uploaded through `upload_account_statement`
-        comes back with `reconciliation_checks: []` and
-        `reconciliation_status: "unavailable"`. That is "nobody has entered the
-        figures", NOT "the document agrees with the ledger". Never report an
-        unreconciled statement as verified.
-
-        When the balances have been entered, each check compares that figure
-        against the account's recorded balance:
-
-        - `opening_balance` / `closing_balance` — the statement's figure vs the ledger's
-        - `period_movement` — the change across the period, both sides
-
-        Each reports `matched` or `mismatched` (tolerance: 0.01). A mismatch means
-        the ledger and the document disagree — report it, and do not paper over it
-        by adjusting the number to fit. Note this is ledger agreement only: nothing
-        here verifies that the document's own line items sum to its printed total.
-        That parse-integrity check belongs to whatever extracted the figures.
-
-        This returns no bytes and no link, and there is no way around it: Sure
-        serves stored files only to a signed-in browser session, which you do not
-        have. `search_family_files` is not a fallback either — statements
-        archived through `upload_account_statement` never enter the document
-        search index, so it cannot see them.
-
-        A statement here is metadata to you: identity, period, account, and
-        reconciliation. If you need to read one, keep your own copy of the file
-        when you archive it, or ask the user to open it in
-        Settings -> Statement Vault.
-
-        Example:
-
-        ```
-        get_account_statement({ statement_id: "abc123-def456" })
-        ```
+        Empty `reconciliation_checks` (status "unavailable") means not checked, NOT
+        that it agrees with the ledger. A check needs a linked account, a period and
+        a balance, read from the PDF's text or entered in Settings -> Statement Vault.
+        Report a `mismatched` check as it is; never adjust a figure to fit.
       INSTRUCTIONS
     end
   end
@@ -99,10 +66,10 @@ class Assistant::Function::GetAccountStatement < Assistant::Function
     def unavailable_note(status)
       return nil unless status == "unavailable"
 
-      "No reconciliation has been performed: this statement has no opening/closing " \
-      "balances recorded, and nothing extracts them from the document. Someone must " \
-      "enter them in the Statement Vault UI. This is not evidence that the statement " \
-      "agrees with the ledger."
+      "No reconciliation has been performed: a check needs the statement linked to an " \
+      "account, its period, an opening or closing balance (read from its text or entered " \
+      "in the Statement Vault UI) and the ledger's balance on that date, and this statement " \
+      "lacks at least one of them. This is not evidence that the statement agrees with the ledger."
     end
 
     def reconciliation_payload(statement)

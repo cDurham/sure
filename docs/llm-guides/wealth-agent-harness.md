@@ -72,11 +72,10 @@ already derived.
 **Sure never returns a document's bytes over MCP, by design.** Stored files are
 served only to a signed-in browser session (Active Storage authorization checks
 `viewable_by?(Current.user)`), and an MCP client holds a bearer token, not a
-session. Nor is there a text fallback: statements archived through
-`upload_account_statement` do not enter the vector store, so
-`search_family_files` cannot see them either. To an agent, a statement in Sure is
-metadata — identity, period, account, coverage, ledger reconciliation — and
-nothing more.
+session. An agent can read a statement's text: `get_document_text` returns its
+text layer page by page, and `search_family_files` searches vault statements
+once document search is set up. Text is not the document, though: a scan has
+none, and the extractors below work from the bytes.
 
 That matters because the blueprint needs the bytes for three things, all of them
 operating on bank and broker statements: the §9 extractors, the §7 pass-3
@@ -129,7 +128,8 @@ Vault is closed to guests, over MCP exactly as in the UI.
 |---|---|
 | `upload_account_statement` | Ingest a statement (PDF/CSV/XLSX, ≤25 MB, base64). Returns the SHA-256. Re-uploading identical bytes returns the existing record with `duplicate: true` — dedup is free and idempotent, so a re-run is safe. |
 | `list_account_statements` | The vault index and the review queue. Filter by account, period, `review_status`, or `content_sha256` to check whether a document is already archived. |
-| `get_account_statement` | One document: identity, the balances **recorded for it** (user-entered in Settings → Statement Vault, not auto-extracted — blank until filled), and the reconciliation checks against the ledger *when balances exist*. Returns no bytes and no link — see "The harness keeps the parseable master". |
+| `get_account_statement` | One document: identity, the balances **recorded for it** (read from a PDF's text when the vault recognises them, or entered in Settings → Statement Vault; blank otherwise), and the reconciliation checks against the ledger *when balances exist*. Returns no bytes and no link — see "The harness keeps the parseable master". |
+| `get_document_text` | One document's text layer, page by page. A scan has none and reports `extractable: false`. |
 | `get_statement_coverage` | The month-by-month gap map for an account: `covered`, `missing`, `mismatched`, `ambiguous`, `duplicate`, `not_expected`. |
 | `record_valuation` | Write a value for a date, with a mandatory citation. |
 | `search_family_files` | Semantic search inside uploaded documents (needs a vector store configured). Complements the vault: identity from `list_account_statements`, contents from here. |

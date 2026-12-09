@@ -6,6 +6,7 @@ class Assistant::Responder
   # verification read and a summary, with margin. Override with
   # ASSISTANT_MAX_TOOL_CALL_ITERATIONS (low-resource hosts may want 2).
   DEFAULT_MAX_TOOL_CALL_ITERATIONS = 8
+  ROUND_SEPARATOR = "\n\n"
 
   # Splits in-flight function results into tool rounds, in order. #respond
   # tags each result with the :round that produced it; providers that rebuild
@@ -30,6 +31,7 @@ class Assistant::Responder
   end
 
   def respond(previous_response_id: nil)
+    @text_streamed = false
     response, response_has_text = request_response(previous_response_id: previous_response_id)
     any_response_has_text = response_has_text
     in_flight_function_results = []
@@ -92,7 +94,8 @@ class Assistant::Responder
             leading_whitespace << chunk.data
           else
             response_has_text = true
-            emit(:output_text, leading_whitespace + chunk.data)
+            emit(:output_text, (@text_streamed ? ROUND_SEPARATOR : leading_whitespace) + chunk.data)
+            @text_streamed = true
             leading_whitespace = +""
           end
         end

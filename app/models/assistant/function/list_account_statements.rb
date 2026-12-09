@@ -13,32 +13,12 @@ class Assistant::Function::ListAccountStatements < Assistant::Function
 
     def description
       <<~INSTRUCTIONS
-        List documents in the family's Statement Vault with their identity and
-        provenance: SHA-256, filename, statement period, linked account, and
-        review status.
-
-        Use this to answer "which statements do we hold?", to find the document
-        backing a figure, to check whether a file is already archived (filter by
-        `content_sha256`), or to work the review queue (filter by
-        `review_status: "unmatched"` for documents awaiting a human's account
-        decision).
-
-        This returns document identity, not document contents. To search inside
-        uploaded documents use `search_family_files`; to fetch one statement's
-        reconciliation figures and a download link use `get_account_statement`.
-
-        There is no cursor or offset. `has_more: true` means the result was
-        truncated — raise `limit` (up to #{MAX_LIMIT}) or narrow the filters to see
-        the rest; paging forward is not possible.
-
-        Example:
-
-        ```
-        list_account_statements({
-          review_status: "unmatched",
-          overlapping_from: "2026-01-01"
-        })
-        ```
+        List Statement Vault documents: SHA-256, filename, period, linked account and
+        review status. Metadata only; read one with `get_document_text`. Filter by
+        `content_sha256` to check whether a file is already stored, or by
+        `review_status: "unmatched"` for documents awaiting an account link.
+        `has_more: true` means the list was cut: raise `limit` (up to #{MAX_LIMIT})
+        or narrow the filters.
       INSTRUCTIONS
     end
   end

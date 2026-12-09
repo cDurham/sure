@@ -10,37 +10,15 @@ class Assistant::Function::GetStatementCoverage < Assistant::Function
 
     def description
       <<~INSTRUCTIONS
-        Report, month by month, which statements the family actually holds for an
-        account in a given year — the document-coverage map behind the numbers.
+        Month by month, which statements the family holds for an account in a year:
+        `covered`, `mismatched` (balances disagree with the ledger), `missing`,
+        `ambiguous` (suggested link not confirmed), `duplicate` (overlapping linked
+        statements) or `not_expected` (outside the expected range).
 
-        Each month comes back with one status:
-
-        - `covered` — a linked statement covers the month. This means a DOCUMENT
-          EXISTS, not that it agrees with the ledger: most statements have no
-          balances entered, so there is nothing to reconcile and they still count
-          as covered. Check `reconciliation_status` on the month before saying a
-          month is verified.
-        - `mismatched` — a statement covers it, but its balances disagree with the ledger
-        - `missing` — no statement on record; the month's figures have no document behind them
-        - `ambiguous` — a statement was suggested for this account but nobody has confirmed the link
-        - `duplicate` — two or more linked statements overlap the same month
-        - `not_expected` — outside the account's expected statement range
-
-        Each covered month also carries `reconciliation_status`: `matched` when
-        every statement in it reconciles against the ledger, `mismatched` when one
-        disagrees, and `unavailable` when nobody has entered the balances — which
-        is the common case.
-
-        Use it before asserting anything about a period: "no statement on record"
-        is a legitimate and necessary answer, and is very different from "the
-        balance was zero". Use it to tell the user exactly which documents to go
-        find.
-
-        Example:
-
-        ```
-        get_statement_coverage({ account_id: "abc123-def456", year: 2026 })
-        ```
+        `covered` means a document exists, not that it agrees: check the month's
+        `reconciliation_status` (`matched`, `mismatched`, or `unavailable` when not
+        checked) before calling it verified. "No statement on record" is a valid
+        answer, and not the same as a zero balance.
       INSTRUCTIONS
     end
   end
