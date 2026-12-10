@@ -90,6 +90,18 @@ class Assistant::ResponderTest < ActiveSupport::TestCase
     assert_equal "\n Hello there", streamed.join
   end
 
+  test "text from a later tool round starts a new paragraph" do
+    streamed = stream_rounds([ [ "Let me", " check." ], [ "You have", " $5." ] ])
+
+    assert_equal "Let me check.\n\nYou have $5.", streamed.join
+  end
+
+  test "a reply whose first text follows a tool call starts without a break" do
+    streamed = stream_rounds([ [], [ "You have", " $5." ] ])
+
+    assert_equal "You have $5.", streamed.join
+  end
+
   test "final round requests forbid tool calls via tool_choice while keeping tool definitions" do
     function_request = Provider::LlmConcept::ChatFunctionRequest.new(
       id: "1", call_id: "1", function_name: "echo", function_args: "{}"
@@ -152,5 +164,32 @@ class Assistant::ResponderTest < ActiveSupport::TestCase
       yield
     ensure
       ENV["ASSISTANT_MAX_TOOL_CALL_ITERATIONS"] = previous
+    end
+
+    def stream_rounds(rounds)
+      function_request = Provider::LlmConcept::ChatFunctionRequest.new(
+        id: "1", call_id: "1", function_name: "echo", function_args: "{}"
+      )
+      responses = rounds.each_with_index.map do |chunks, index|
+        last = index == rounds.size - 1
+        Provider::LlmConcept::ChatResponse.new(
+          id: (index + 1).to_s, model: "gpt-4.1",
+          messages: chunks.empty? ? [] : [ Provider::LlmConcept::ChatMessage.new(id: (index + 1).to_s, output_text: chunks.join) ],
+          function_requests: last ? [] : [ function_request ]
+        )
+      end
+      pending = rounds.dup
+
+      @llm.stubs(:chat_response).with do |_prompt, **kwargs|
+        pending.shift.each do |text|
+          kwargs[:streamer].call(Provider::LlmConcept::ChatStreamChunk.new(type: "output_text", data: text, usage: nil))
+        end
+        true
+      end.returns(*responses.map { |response| provider_success_response(response) })
+
+      streamed = []
+      @responder.on(:output_text) { |text| streamed << text }
+      @responder.respond
+      streamed
     end
 end

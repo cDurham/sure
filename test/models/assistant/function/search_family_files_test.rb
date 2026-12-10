@@ -230,7 +230,21 @@ class Assistant::Function::SearchFamilyFilesTest < ActiveSupport::TestCase
     assert_equal "no_vector_store", result[:reason]
     assert_includes result[:results].map { |r| r[:account_statement_id] }, statement.id
     assert_no_match(/No documents have been uploaded/, result[:message])
-    assert_match(/get_document_text/, result[:message])
+  end
+
+  test "points to get_document_text only when the user has it" do
+    family = @user.family
+    family.update!(vector_store_id: nil)
+    build_statement(family, "releve-septembre.pdf")
+
+    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => false))
+    without_reader = Assistant::Function::SearchFamilyFiles.new(@user).call("query" => "releve")
+    assert_no_match(/get_document_text/, without_reader[:message])
+    assert_match(/ask the user for the figures/, without_reader[:message])
+
+    @user.update!(preferences: @user.preferences.merge("preview_features_enabled" => true))
+    with_reader = Assistant::Function::SearchFamilyFiles.new(@user).call("query" => "releve")
+    assert_match(/get_document_text/, with_reader[:message])
   end
 
   # Every other vault tool gates on statement_manager? first. Without the same

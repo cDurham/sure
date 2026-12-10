@@ -10,29 +10,11 @@ class Assistant::Function::UploadAccountStatement < Assistant::Function
 
     def description
       <<~INSTRUCTIONS
-        Store a statement document (PDF, CSV or XLSX) in the family's Statement Vault,
-        the canonical archive of primary-source financial documents.
-
-        The vault keeps the original bytes and indexes them by SHA-256, so uploading
-        the same file twice is safe: the existing statement is returned with
-        `duplicate: true` and nothing new is created.
-
-        On upload the vault reads the document's period, institution and account
-        hints, and proposes a matching account with a confidence score. It does NOT
-        link the statement to that account — linking is a human decision made in
-        Settings -> Statement Vault. Report the suggestion; don't claim the link.
-
-        Provide the file as base64 in `content_base64`. Maximum size is
-        #{AccountStatement::MAX_FILE_SIZE / 1.megabyte} MB.
-
-        Example:
-
-        ```
-        upload_account_statement({
-          filename: "private-bank_2026-03-31_monthly-statement.pdf",
-          content_base64: "JVBERi0xLjcK..."
-        })
-        ```
+        Store a statement (PDF, CSV or XLSX, base64 in `content_base64`, up to
+        #{AccountStatement::MAX_FILE_SIZE / 1.megabyte} MB) in the Statement Vault. The same bytes uploaded
+        again return the stored copy with `duplicate: true`. Pass `account_id` only
+        when the user named the account; otherwise the vault suggests a match for the
+        user to confirm in Settings -> Statement Vault: report it, don't claim the link.
       INSTRUCTIONS
     end
   end
