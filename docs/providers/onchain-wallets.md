@@ -90,6 +90,12 @@ listed, so the cause is visible without having to reproduce it.
 | Celestia | Public REST node (`celestia-rest.publicnode.com`) | No | `CELESTIA_REST_URL` |
 | Polkadot | Parity's public Asset Hub Sidecar | No | `POLKADOT_SIDECAR_URL` (must be an Asset Hub Sidecar) |
 
+Any EVM network can be read from Routescan instead of Blockscout, for when its
+Blockscout refuses automated reads: set `ROUTESCAN_<CHAIN>_URL`, for Ethereum
+`ROUTESCAN_ETHEREUM_URL=https://api.routescan.io/v2/network/mainnet/evm/1`.
+Routescan reports no log index, so token transfers already imported from
+Blockscout would be imported a second time under a new id.
+
 Every override expects the base URL of a compatible instance, without a trailing
 slash — useful if you run your own indexer or node, or if a public endpoint rate
 limits you.

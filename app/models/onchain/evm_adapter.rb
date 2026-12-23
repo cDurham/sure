@@ -109,7 +109,13 @@ class Onchain::EvmAdapter
     end
 
     def keyless_backend_class
-      explorer_backend == "routescan" ? Provider::Routescan : Provider::Blockscout
+      explorer_backend == "routescan" || routescan_configured? ? Provider::Routescan : Provider::Blockscout
+    end
+
+    # Naming a Routescan instance for a chain (ROUTESCAN_ETHEREUM_URL, say)
+    # moves that chain onto it, for when its Blockscout refuses automated reads.
+    def routescan_configured?
+      ENV["ROUTESCAN_#{chain.to_s.upcase}_URL"].present?
     end
 
     def keyless_backend

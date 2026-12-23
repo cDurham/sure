@@ -322,6 +322,19 @@ class Onchain::EvmAdapterTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 1, 5), movements[2].date
   end
 
+  test "naming a Routescan instance moves that chain alone off Blockscout" do
+    routescan_url = "https://api.routescan.io/v2/network/mainnet/evm/1"
+
+    with_env_overrides("ROUTESCAN_ETHEREUM_URL" => routescan_url, "ROUTESCAN_POLYGON_URL" => nil) do
+      ethereum = Onchain::Chains.adapter_for(Onchain::Chains::ETHEREUM)
+
+      assert_instance_of Provider::Routescan, ethereum.balance_backend
+      assert_instance_of Provider::Routescan, ethereum.history_backend
+      assert_equal routescan_url, ethereum.balance_backend.base_url
+      assert_instance_of Provider::Blockscout, Onchain::Chains.adapter_for("polygon").balance_backend
+    end
+  end
+
   test "a key moves history onto Etherscan but never balances" do
     assert_instance_of Provider::Blockscout, @adapter.balance_backend
     assert_instance_of Provider::Blockscout, @adapter.history_backend
